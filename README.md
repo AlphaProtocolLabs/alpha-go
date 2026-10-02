@@ -66,4 +66,4 @@ Run the tests with `flutter test`.
 
 The Alpha GO app was built by Madhav Gupta. Alpha Protocol Network was founded by Jessy Artman and is designed, built and operated by [Powerclub Global](https://powerclubglobal.com).
 
-Found a problem? Open an issue here, or tell us in the [Telegram group](https://t.me/+ccm4dRdIdVsxYmYx). Contact: apn@powerclubglobal.com
+Found a problem? Open an issue here, or tell us in the [Telegram group](https://t.me/+ccm4dRdIdVsxYmYx). Support: support@alphaprotocol.network
