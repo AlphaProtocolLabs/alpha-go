@@ -50,10 +50,16 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
   /// Unlocks the wallet, then opens the account: home if signed in, sign-in otherwise.
   Future<void> goToHome() async {
     setState(() => busy = true);
-    await controller.createOrRestoreOrdinalWallet();
-    await controller.createOrRestoreFundingWallet();
+    controller.unlocked = true;
+    if (Constants.bitcoinEnabled) {
+      // The Bitcoin wallet is optional; a failure there must never lock someone out of their account.
+      try {
+        await controller.createOrRestoreOrdinalWallet();
+        await controller.createOrRestoreFundingWallet();
+      } catch (_) {}
+    }
     final signedIn = await userController.refreshAccount();
-    if (signedIn) await userController.linkWallet(controller.ordinalAddress);
+    if (signedIn && Constants.bitcoinEnabled) await userController.linkWallet(controller.ordinalAddress);
     if (!mounted) return;
     while (context.canPop()) {
       context.pop();
@@ -88,7 +94,7 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
               child: Row(
                 children: [
                   Text(
-                    "Set a Password",
+                    widget.isEnter ? "Unlock" : "Set a Password",
                     style: TextStyle(
                       color: const Color(0xFFB4914B), // Gold color
                       fontSize: 18.sp,

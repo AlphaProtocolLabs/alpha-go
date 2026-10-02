@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:developer';
 import 'package:alpha_go/models/const_model.dart';
 import 'package:bdk_flutter/bdk_flutter.dart';
-import 'package:flutter/material.dart';
+import 'package:bip39/bip39.dart' as bip39;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
@@ -13,6 +13,9 @@ class WalletController extends GetxController {
   late Wallet fundingWallet;
   String? password;
   String? mnemonic;
+
+  /// Set once the member has passed the password or biometric check in this session.
+  bool unlocked = false;
   String? ordinalAddress;
   String? fundingAddress;
   int? ordinalWalletBalance;
@@ -24,9 +27,9 @@ class WalletController extends GetxController {
   List<dynamic> runeBalances = [];
   final int utxoChunkSize = 10;
 
+  /// A standard 12-word BIP39 phrase, made in Dart so it does not depend on the native wallet library.
   Future<void> generateMnemonicHandler() async {
-    var res = await Mnemonic.create(WordCount.words12);
-    mnemonic = res.toString();
+    mnemonic = bip39.generateMnemonic();
   }
 
   Future<Blockchain> blockchainInit() async {

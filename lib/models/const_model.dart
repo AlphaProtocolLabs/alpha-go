@@ -58,4 +58,12 @@ final class Constants {
       dotenv.get('API_BASE', fallback: 'https://go.alphaprotocol.network');
   static const gold = Color(0xffb4914b);
 
+  /// This build's version, compared with the download page to tell people about updates.
+  /// Keep in step with pubspec.yaml.
+  static const appVersion = '1.6.1';
+
+  /// The Bitcoin wallet stays hidden until its native library ships and the send paths are
+  /// reviewed (audit C1, H2-H4). The recovery phrase still backs the VIBE account.
+  static bool get bitcoinEnabled => dotenv.get('BITCOIN_WALLET', fallback: 'off') == 'on';
+
 }

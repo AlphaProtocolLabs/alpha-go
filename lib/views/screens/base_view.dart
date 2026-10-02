@@ -4,6 +4,8 @@ import 'package:alpha_go/views/screens/chats_screen.dart';
 import 'package:alpha_go/views/screens/topsi_tab.dart';
 import 'package:alpha_go/controllers/wallet_controller.dart';
 import 'package:alpha_go/models/const_model.dart';
+import 'package:alpha_go/services/api.dart';
+import 'package:alpha_go/services/links.dart';
 import 'package:alpha_go/views/screens/events_list_screen.dart';
 import 'package:alpha_go/views/screens/home_screen.dart';
 import 'package:alpha_go/views/screens/profile_screen.dart';
@@ -43,6 +45,37 @@ class _NavBarState extends State<NavBar> {
     final mnemonic = Get.find<WalletController>().mnemonic;
     if (mnemonic != null) Get.find<VibeController>().load(mnemonic);
     chats.refreshChats(quiet: true);
+    _checkForUpdate();
+  }
+
+  /// Tells people who sideloaded the app when a newer build is on the download page (audit M6).
+  Future<void> _checkForUpdate() async {
+    final latest = await Api.latestAndroidVersion();
+    if (latest == null || !_newer(latest, Constants.appVersion) || !mounted) return;
+    ScaffoldMessenger.of(context).showMaterialBanner(MaterialBanner(
+      backgroundColor: Colors.black,
+      content: Text('Alpha GO $latest is available.', style: const TextStyle(fontFamily: 'Roboto')),
+      actions: [
+        TextButton(
+          onPressed: () => openWebLink('${Constants.apiBase}/download'),
+          child: const Text('Download', style: TextStyle(color: Constants.gold)),
+        ),
+        TextButton(
+          onPressed: () => ScaffoldMessenger.of(context).hideCurrentMaterialBanner(),
+          child: const Text('Later'),
+        ),
+      ],
+    ));
+  }
+
+  static bool _newer(String a, String b) {
+    final x = a.split('.').map((p) => int.tryParse(p) ?? 0).toList();
+    final y = b.split('.').map((p) => int.tryParse(p) ?? 0).toList();
+    for (var i = 0; i < 3; i++) {
+      final d = (i < x.length ? x[i] : 0) - (i < y.length ? y[i] : 0);
+      if (d != 0) return d > 0;
+    }
+    return false;
   }
 
   @override

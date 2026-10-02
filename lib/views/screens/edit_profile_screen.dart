@@ -8,7 +8,10 @@ import 'package:go_router/go_router.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 
 class EditProfileScreen extends StatefulWidget {
-  const EditProfileScreen({super.key});
+  const EditProfileScreen({super.key, this.firstRun = false});
+
+  /// Opened right after sign-up: when done, go into the app instead of back down the onboarding stack.
+  final bool firstRun;
 
   @override
   State<EditProfileScreen> createState() => _EditProfileScreenState();
@@ -23,7 +26,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   String? error;
 
   void done() {
-    if (context.canPop()) {
+    if (widget.firstRun) {
+      context.go('/home');
+    } else if (context.canPop()) {
       context.pop();
     } else {
       context.pushReplacement('/home');

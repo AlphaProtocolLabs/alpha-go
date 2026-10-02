@@ -50,7 +50,11 @@ class _AccountScreenState extends State<AccountScreen> {
       while (context.canPop()) {
         context.pop();
       }
-      context.pushReplacement(joining ? '/editProfile' : '/home');
+      if (joining) {
+        context.pushReplacement('/editProfile', extra: true);
+      } else {
+        context.go('/home');
+      }
     } on ApiException catch (e) {
       setState(() => error = e.message);
     } finally {

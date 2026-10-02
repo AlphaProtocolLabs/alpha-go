@@ -12,6 +12,8 @@
     <application
         android:label="Alpha Go"
         android:name="${applicationName}"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"
@@ -30,13 +32,8 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
-              <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="http" android:host="qlj0m8erupe1dbfau90pi7vdg0.ingress.akash-palmito.org" />
-                <data android:scheme="https" android:host="qlj0m8erupe1dbfau90pi7vdg0.ingress.akash-palmito.org"  />
-            </intent-filter>
+            <!-- Deep links are off until they are designed: a link must never open the app past the lock screen (audit M1). -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>

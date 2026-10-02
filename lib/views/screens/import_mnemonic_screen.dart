@@ -1,7 +1,7 @@
-import 'dart:developer';
-
 import 'package:alpha_go/controllers/wallet_controller.dart';
 import 'package:alpha_go/models/const_model.dart';
+import 'package:alpha_go/services/secure_window.dart';
+import 'package:bip39/bip39.dart' as bip39;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
@@ -17,6 +17,19 @@ class EnterWalletMnemonic extends StatefulWidget {
 class _EnterWalletMnemonicState extends State<EnterWalletMnemonic> {
   TextEditingController mnemonic = TextEditingController();
   final WalletController controller = Get.find();
+
+  @override
+  void initState() {
+    super.initState();
+    SecureWindow.on();
+  }
+
+  @override
+  void dispose() {
+    SecureWindow.off();
+    mnemonic.clear();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +66,11 @@ class _EnterWalletMnemonicState extends State<EnterWalletMnemonic> {
                   style: const TextStyle(
                       color: Colors.white, fontFamily: 'Roboto'),
                   controller: mnemonic,
-                  keyboardType: TextInputType.multiline,
+                  // No suggestions or learning: the keyboard must not remember the phrase (audit M3).
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  enableIMEPersonalizedLearning: false,
+                  keyboardType: TextInputType.visiblePassword,
                   maxLines: 3,
                   decoration: Constants.inputDecoration.copyWith(
                     hintText: "Enter your Mnemonic Seed Phrase",
@@ -66,14 +83,14 @@ class _EnterWalletMnemonicState extends State<EnterWalletMnemonic> {
                 height: 7.h,
                 child: ElevatedButton(
                     onPressed: () {
-                      final mnemonicRegex =
-                          RegExp(r'^(?:[a-zA-Z]+(?:\s|$)){12}$');
-                      log(mnemonicRegex.hasMatch(mnemonic.text).toString());
-                      if (!mnemonicRegex.hasMatch(mnemonic.text)) {
+                      // 12 or 24 words with a valid BIP39 checksum, in any case and spacing (audit L3).
+                      final phrase = mnemonic.text.trim().toLowerCase().split(RegExp(r'\s+')).join(' ');
+                      final count = phrase.split(' ').length;
+                      if ((count != 12 && count != 24) || !bip39.validateMnemonic(phrase)) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text(
-                              "Please enter a valid Seed Phrase",
+                              "That is not a valid 12 or 24 word recovery phrase. Check each word and the order.",
                               style: TextStyle(color: Colors.white),
                             ),
                             backgroundColor: Colors.red,
@@ -81,7 +98,7 @@ class _EnterWalletMnemonicState extends State<EnterWalletMnemonic> {
                         );
                         return;
                       }
-                      controller.mnemonic = mnemonic.text;
+                      controller.mnemonic = phrase;
                       context.go('/setPassword', extra: [false, true]);
                     },
                     style: Constants.buttonStyle,

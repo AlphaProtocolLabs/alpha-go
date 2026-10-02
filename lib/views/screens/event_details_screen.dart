@@ -5,6 +5,7 @@ import 'package:alpha_go/models/event_model.dart';
 import 'package:alpha_go/models/sgt.dart';
 import 'package:alpha_go/services/api.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:alpha_go/services/links.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
@@ -65,7 +66,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   }
 
   void open(String url) =>
-      launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      openWebLink(url);
 
   @override
   Widget build(BuildContext context) {

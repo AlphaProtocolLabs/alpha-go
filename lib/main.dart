@@ -17,6 +17,7 @@ import 'package:alpha_go/views/screens/generate_mnemonic_screen.dart';
 import 'package:alpha_go/views/screens/import_mnemonic_screen.dart';
 import 'package:alpha_go/views/screens/legal_screen.dart';
 import 'package:alpha_go/views/screens/send_token_screen.dart';
+import 'package:alpha_go/views/screens/show_phrase_screen.dart';
 import 'package:alpha_go/views/screens/wallet_created_screen.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:go_router/go_router.dart';
@@ -50,13 +51,21 @@ void main() async {
   // Builds before 1.5 kept the phrase in plain SharedPreferences. Move it into
   // secure storage and delete the old copies.
   final legacy = prefs.getString("mnemonic");
-  if (legacy != null) {
-    await SecureStore.saveWallet(legacy, prefs.getString("password") ?? "");
+  final legacyPassword = prefs.getString("password") ?? "";
+  // An empty legacy password would lock the member out, so only a complete pair is moved (audit L2).
+  if (legacy != null && legacyPassword.isNotEmpty) {
+    await SecureStore.saveWallet(legacy, legacyPassword);
     await prefs.remove("mnemonic");
     await prefs.remove("password");
   }
 
-  final mnemonic = await SecureStore.mnemonic();
+  // Secure storage can be unreadable after a device restore; start at onboarding instead of crashing (audit M5).
+  String? mnemonic;
+  try {
+    mnemonic = await SecureStore.mnemonic();
+  } catch (_) {
+    mnemonic = null;
+  }
   if (mnemonic != null) {
     controller.mnemonic = mnemonic;
     runApp(MyApp(initWidget: const SetPasswordScreen(isEnter: true)));
@@ -69,6 +78,12 @@ class MyApp extends StatelessWidget {
   MyApp({super.key, required this.initWidget}) {
     router = GoRouter(
       initialLocation: '/',
+      // Nothing past onboarding opens until the member has unlocked this session (audit M1).
+      redirect: (context, state) {
+        const open = {'/', '/legal', '/generateMnemonic', '/enterMnemonic', '/setPassword', '/walletCreated', '/login', '/account'};
+        final unlocked = Get.find<WalletController>().unlocked;
+        return unlocked || open.contains(state.matchedLocation) ? null : '/';
+      },
       routes: [
         GoRoute(
           path: '/',
@@ -125,7 +140,7 @@ class MyApp extends StatelessWidget {
             GoRoute(
                 path: 'editProfile',
                 builder: (context, state) {
-                  return const EditProfileScreen();
+                  return EditProfileScreen(firstRun: state.extra == true);
                 }),
             GoRoute(
               path: 'eventDetails',
@@ -141,6 +156,10 @@ class MyApp extends StatelessWidget {
               path: 'member',
               builder: (context, state) =>
                   MemberScreen(memberId: state.extra as String),
+            ),
+            GoRoute(
+              path: 'phrase',
+              builder: (context, state) => const ShowPhraseScreen(),
             ),
             GoRoute(
               path: 'token',

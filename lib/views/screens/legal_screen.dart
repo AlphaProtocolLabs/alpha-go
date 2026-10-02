@@ -74,7 +74,7 @@ class LegalPageState extends State<LegalPage> {
                       icon: const Icon(Icons.link),
                       onPressed: () async {
                         final Uri url =
-                            Uri.parse('https://alphaprotocol.network');
+                            Uri.parse('https://go.alphaprotocol.network/terms');
                         await launchUrl(url);
                       },
                     ),
@@ -93,7 +93,7 @@ class LegalPageState extends State<LegalPage> {
                       icon: const Icon(Icons.link),
                       onPressed: () async {
                         final Uri url =
-                            Uri.parse('https://alphaprotocol.network');
+                            Uri.parse('https://go.alphaprotocol.network/terms#privacy');
                         await launchUrl(url);
                       },
                     ),

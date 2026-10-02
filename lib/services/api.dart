@@ -44,6 +44,10 @@ class Api {
     try {
       data = jsonDecode(res.body) as Map<String, dynamic>;
     } catch (_) {}
+    if (res.statusCode == 401 && (await SecureStore.token()) != null) {
+      // The session is gone (expired or signed out elsewhere): forget it so the app asks to sign in (audit L4).
+      await SecureStore.clearToken();
+    }
     if (res.statusCode >= 400) {
       throw ApiException(
           data['error'] as String? ?? 'Something went wrong (${res.statusCode}).',
@@ -188,5 +192,15 @@ class Api {
     final data = await _send('POST', '/api/vibe/withdraw',
         {'amount': amount, 'address': address}, const Duration(seconds: 65));
     return data['tx'] as String?;
+  }
+
+  /// The latest Android version on the download page, or null if unknown.
+  static Future<String?> latestAndroidVersion() async {
+    try {
+      final data = await _send('GET', '/api/app');
+      return (data['android'] as Map?)?['version'] as String?;
+    } catch (_) {
+      return null;
+    }
   }
 }

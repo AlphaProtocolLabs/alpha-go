@@ -1,6 +1,7 @@
 import 'package:alpha_go/models/chat_models.dart';
 import 'package:alpha_go/models/const_model.dart';
 import 'package:alpha_go/services/api.dart';
+import 'package:alpha_go/services/links.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -143,8 +144,7 @@ class _MemberScreenState extends State<MemberScreen> {
                     ],
                     if ((m.link ?? '').isNotEmpty)
                       TextButton(
-                        onPressed: () => launchUrl(Uri.parse(m.link!),
-                            mode: LaunchMode.externalApplication),
+                        onPressed: () => openWebLink(m.link),
                         child: Text(m.link!,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(color: Constants.gold)),

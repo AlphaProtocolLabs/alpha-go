@@ -3,6 +3,7 @@ import 'package:alpha_go/controllers/user_controller.dart';
 import 'package:alpha_go/models/const_model.dart';
 import 'package:alpha_go/services/secure_store.dart';
 import 'package:alpha_go/views/screens/set_password_screen.dart';
+import 'package:alpha_go/services/links.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
@@ -25,7 +26,7 @@ class CustomDrawer extends StatelessWidget {
         );
 
     void open(String url) =>
-        launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+        openWebLink(url);
 
     void restart(String to) {
       while (context.canPop()) {
@@ -60,6 +61,7 @@ class CustomDrawer extends StatelessWidget {
             }),
           ),
           item(Icons.edit, 'Edit profile', () => context.push('/editProfile')),
+          item(Icons.key, 'Show recovery phrase', () => context.push('/phrase')),
           item(Icons.public, 'Alpha Protocol',
               () => open('https://www.alphaprotocol.network')),
           item(Icons.token, 'VIBE presale',
@@ -73,7 +75,11 @@ class CustomDrawer extends StatelessWidget {
                       color: Constants.gold, size: 24.px),
                   title: Text('Unlock with biometrics', style: itemStyle),
                   value: auth.isBiometricEnabled.value,
-                  onChanged: auth.toggleBiometric,
+                  // Turning biometrics on needs the app password first (audit M2).
+                  onChanged: (on) async {
+                    if (!on) return auth.toggleBiometric(false);
+                    if (await confirmPassword(context)) auth.toggleBiometric(true);
+                  },
                 )),
           SizedBox(height: 3.h),
           Obx(() => user.signedIn
@@ -93,4 +99,22 @@ class CustomDrawer extends StatelessWidget {
       ),
     );
   }
+}
+
+Future<bool> confirmPassword(BuildContext context) async {
+  final c = TextEditingController();
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      backgroundColor: Colors.black,
+      title: const Text('Enter your app password'),
+      content: TextField(
+          controller: c, obscureText: true, style: Constants.inputStyle, decoration: Constants.inputDecoration),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('OK')),
+      ],
+    ),
+  );
+  return ok == true && await SecureStore.checkPassword(c.text);
 }

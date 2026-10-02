@@ -121,11 +121,12 @@ class _MapHomePageState extends State<MapHomePage> {
       id: 'events-dots',
       sourceId: 'events',
       circleRadius: 9,
+      // Expressions need colour strings; integer colours make Mapbox reject the whole layer.
       circleColorExpression: [
         'case',
         ['get', 'live'],
-        0xffecc978,
-        0x00000000
+        '#ecc978',
+        'rgba(0, 0, 0, 0)'
       ],
       circleStrokeColor: 0xffecc978,
       circleStrokeWidth: 2.5,

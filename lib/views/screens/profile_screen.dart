@@ -6,6 +6,7 @@ import 'package:alpha_go/models/user_model.dart';
 import 'package:alpha_go/services/api.dart';
 import 'package:alpha_go/views/widgets/drawer_widget.dart';
 import 'package:alpha_go/views/widgets/navbar_widget.dart';
+import 'package:alpha_go/services/links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -43,11 +44,13 @@ class _ProfilePageState extends State<ProfilePage> {
     });
     await user.refreshAccount();
     await vibe.refreshBalance();
-    try {
-      await wallet.initWallet();
-      await wallet.getFundingAddress();
-    } catch (_) {
-      walletError = 'Could not sync the Bitcoin wallet. Pull to retry.';
+    if (Constants.bitcoinEnabled) {
+      try {
+        await wallet.initWallet();
+        await wallet.getFundingAddress();
+      } catch (_) {
+        walletError = 'Could not sync the Bitcoin wallet. Pull to retry.';
+      }
     }
     if (mounted) setState(() => syncing = false);
   }
@@ -83,8 +86,10 @@ class _ProfilePageState extends State<ProfilePage> {
               if (a == null) _signedOut() else _header(a),
               SizedBox(height: 2.h),
               if (a != null) _vibeCard(a),
-              SizedBox(height: 2.h),
-              _bitcoinCard(),
+              if (Constants.bitcoinEnabled) ...[
+                SizedBox(height: 2.h),
+                _bitcoinCard(),
+              ],
             ],
           );
         }),
@@ -150,8 +155,7 @@ class _ProfilePageState extends State<ProfilePage> {
         if ((a.link ?? '').isNotEmpty)
           TextButton(
             style: TextButton.styleFrom(padding: EdgeInsets.zero),
-            onPressed: () => launchUrl(Uri.parse(a.link!),
-                mode: LaunchMode.externalApplication),
+            onPressed: () => openWebLink(a.link),
             child: Text(a.link!,
                 style: body.copyWith(color: Constants.gold),
                 overflow: TextOverflow.ellipsis),
@@ -272,14 +276,41 @@ class _ProfilePageState extends State<ProfilePage> {
     );
     final n = int.tryParse(amount.text);
     if (ok != true || n == null || n <= 0) return;
+    final to = address.text.trim().toLowerCase();
+    // An Aptos account address is 0x and up to 64 hex characters (audit M7).
+    if (!RegExp(r'^0x[0-9a-f]{1,64}$').hasMatch(to)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('That is not an Aptos address. It starts with 0x.')));
+      }
+      return;
+    }
+    final mine = to == vibe.address.value;
+    if (!mounted) return;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: Colors.black,
+        title: const Text('Check before you send'),
+        content: Text(
+            'Withdraw ${NumberFormat.decimalPattern().format(n)} VIBE to\n\n$to\n\n'
+            '${mine ? 'This is this phone\'s own Aptos address.' : 'This is NOT this phone\'s address. Make sure it is yours: a withdrawal cannot be reversed.'}',
+            style: const TextStyle(fontFamily: 'Roboto')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Withdraw')),
+        ],
+      ),
+    );
+    if (sure != true) return;
     setState(() => syncing = true);
     try {
-      await Api.withdraw(n, address.text.trim());
+      await Api.withdraw(n, to);
       await user.refreshAccount();
       await vibe.refreshBalance();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Sent $n VIBE to your Aptos wallet')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('Sent $n VIBE to ${to.length > 14 ? '${to.substring(0, 8)}…${to.substring(to.length - 4)}' : to}')));
       }
     } on ApiException catch (e) {
       await user.refreshAccount();
