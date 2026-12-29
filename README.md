@@ -58,6 +58,8 @@ A release build is signed with your own key if `ALPHA_GO_KEY_PROPERTIES` points 
 
 Run the tests with `flutter test`.
 
+Testing an unreleased build on a phone: see [DEVICE_TEST.md](DEVICE_TEST.md).
+
 ## Branches
 
 `release-prep` holds the current release. `main` is the earlier demo line. This repository continues the original work at [M4dhav/alpha-go](https://github.com/M4dhav/alpha-go).
